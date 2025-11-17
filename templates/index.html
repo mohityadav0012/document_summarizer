@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>AI Document Summarizer</title>
+  <link rel="stylesheet" href="/static/style.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* small inline safe styles in case static file not loaded */
+    body { font-family: Inter, Arial, sans-serif; background: #f0f4f8; color:#111; }
+    .container { max-width:900px; margin:36px auto; background:#fff; padding:28px; border-radius:10px; box-shadow:0 8px 24px rgba(0,0,0,0.08); }
+    .btn { background:#4f46e5; color:#fff; border:none; padding:10px 16px; border-radius:8px; cursor:pointer; }
+    .btn:disabled { opacity:0.6; cursor:wait; }
+    textarea { width:100%; min-height:140px; padding:12px; border-radius:8px; border:1px solid #ddd; }
+    #summaryBox p { white-space: pre-wrap; line-height:1.6; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>AI-Powered Document Summarizer</h1>
+    <p class="subtitle">Generate concise summaries from PDFs or plain text instantly.</p>
+
+    <section>
+      <h3>Upload PDF</h3>
+      <form id="uploadForm" enctype="multipart/form-data">
+        <input type="file" id="file" name="file" accept=".pdf" required />
+        <button type="submit" id="uploadBtn" class="btn">Summarize PDF</button>
+      </form>
+    </section>
+
+    <hr />
+
+    <section>
+      <h3>Paste Text</h3>
+      <form id="textForm">
+        <textarea id="textInput" placeholder="Paste your text here..."></textarea>
+        <br /><br />
+        <button type="submit" id="textBtn" class="btn">Summarize Text</button>
+      </form>
+    </section>
+
+    <hr />
+
+    <div id="summaryBox">
+      <h3>Summary</h3>
+      <p id="summaryOutput">Your summary will appear here...</p>
+    </div>
+  </div>
+
+  <script>
+    const summaryOutput = document.getElementById('summaryOutput');
+    const uploadForm = document.getElementById('uploadForm');
+    const uploadBtn = document.getElementById('uploadBtn');
+    const fileInput = document.getElementById('file');
+
+    uploadForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (!fileInput.files.length) { alert("Please select a PDF file."); return; }
+      uploadBtn.disabled = true;
+      uploadBtn.innerText = "Processing...";
+      summaryOutput.innerText = "⏳ Uploading and summarizing. This may take a moment...";
+
+      const fd = new FormData();
+      fd.append('file', fileInput.files[0]);
+
+      try {
+        const res = await fetch('/upload_pdf', { method: 'POST', body: fd });
+        const data = await res.json();
+        if (res.ok) {
+          summaryOutput.innerText = data.summary || "No summary returned.";
+        } else {
+          summaryOutput.innerText = data.error || JSON.stringify(data);
+        }
+      } catch (err) {
+        summaryOutput.innerText = "⚠️ Network or server error. See console.";
+        console.error(err);
+      } finally {
+        uploadBtn.disabled = false;
+        uploadBtn.innerText = "Summarize PDF";
+      }
+    });
+
+    const textForm = document.getElementById('textForm');
+    const textBtn = document.getElementById('textBtn');
+
+    textForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const text = document.getElementById('textInput').value.trim();
+      if (!text) { alert("Please enter some text."); return; }
+      textBtn.disabled = true;
+      textBtn.innerText = "Processing...";
+      summaryOutput.innerText = "⏳ Generating summary...";
+
+      try {
+        const res = await fetch('/summarize', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text })
+        });
+        const data = await res.json();
+        if (res.ok) {
+          summaryOutput.innerText = data.summary || "No summary returned.";
+        } else {
+          summaryOutput.innerText = data.error || JSON.stringify(data);
+        }
+      } catch (err) {
+        summaryOutput.innerText = "⚠️ Network or server error. See console.";
+        console.error(err);
+      } finally {
+        textBtn.disabled = false;
+        textBtn.innerText = "Summarize Text";
+      }
+    });
+  </script>
+</body>
+</html>
